@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medical History - CityCare Patient</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/css/global.css">
+  <link rel="stylesheet" href="../../shared/components/layout.css">
+  <link rel="stylesheet" href="../../shared/components/patient-theme.css">
+  <style>
+    /* Medical History Timeline Specific Styles */
+    .history-timeline {
+      position: relative;
+      padding-left: 30px;
+      margin-top: 20px;
+      margin-bottom: 40px;
+    }
+    .history-timeline::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 11px;
+      width: 2px;
+      background-color: var(--light-border);
+    }
+    .history-item {
+      position: relative;
+      margin-bottom: 30px;
+    }
+    .history-dot {
+      position: absolute;
+      left: -30px;
+      top: 24px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 2px solid var(--primary-brand);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+    .history-dot::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--primary-brand);
+    }
+    .history-card {
+      border: 1px solid var(--light-border);
+      border-radius: 12px;
+      background: var(--bg-card);
+      overflow: hidden;
+    }
+    .history-header {
+      background: #F9FAFB;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--light-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .history-body {
+      padding: 20px;
+    }
+    
+    .vital-box {
+      border: 1px solid var(--light-border);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--bg-neutral);
+    }
+    .vital-label {
+      font-size: 0.75rem;
+      color: var(--muted-text);
+      margin-bottom: 4px;
+    }
+    .vital-val {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--dark-text);
+    }
+  </style>
+  <!-- Theme Initialization & OS Listener -->
+  <script>
+    (function() {
+      function updateIcon(isDark) {
+        var icon = document.getElementById('darkModeIcon');
+        if(icon) {
+          icon.innerHTML = isDark
+            ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>'
+            : '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+        }
+      }
+      function applyTheme() {
+        var stored = localStorage.getItem('citycare_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var isDark = stored === 'dark' || (!stored && prefersDark);
+        if (isDark) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.removeAttribute('data-theme');
+        }
+        updateIcon(isDark);
+      }
+      // Apply immediately
+      applyTheme();
+      
+      // Listen for OS changes
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function() {
+        if (!localStorage.getItem('citycare_theme')) {
+          applyTheme();
+        }
+      });
+      
+      // Attach click listener for toggle button when DOM is ready
+      document.addEventListener('DOMContentLoaded', function() {
+        var toggle = document.getElementById('darkModeToggle');
+        if(toggle) {
+          toggle.addEventListener('click', function() {
+            var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            if (isDark) {
+              document.documentElement.removeAttribute('data-theme');
+              localStorage.setItem('citycare_theme', 'light');
+              updateIcon(false);
+            } else {
+              document.documentElement.setAttribute('data-theme', 'dark');
+              localStorage.setItem('citycare_theme', 'dark');
+              updateIcon(true);
+            }
+          });
+        }
+        // Initial icon setup in case DOM wasn't ready during applyTheme()
+        applyTheme();
+      });
+    })();
+  </script>
+</head>
+<body>
+  <div class="admin-layout patient-layout">
+    <aside class="sidebar" id="sidebar">
+    <script>(function(){var s=localStorage.getItem('medtrackSidebarState');if(window.innerWidth>1280&&s!=='closed')document.getElementById('sidebar').classList.add('open');else if(window.innerWidth<=1280&&s==='open')document.getElementById('sidebar').classList.add('open');})();</script>
+      <div class="sidebar-header">
+        <button class="sidebar-close-btn" id="sidebar-close">&times;</button>
+        <div class="sidebar-brand-icon">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="white" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </div>
+        <div class="sidebar-brand-text">CityCare</div>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="../dashboard/patient-dashboard.html" class="sidebar-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>Dashboard</a>
+        <div class="sidebar-section-label">APPOINTMENTS</div>
+        <a href="../appointments/book-appointment.html" class="sidebar-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><line x1="12" y1="14" x2="12" y2="18"></line><line x1="9" y1="16" x2="15" y2="16"></line></svg>Book Appointment</a>
+        <a href="../appointments/patient-appointments.html" class="sidebar-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>My Appointments</a>
+        <div class="sidebar-section-label">HEALTH RECORDS</div>
+        <a href="../medical-history/medical-history.html" class="sidebar-link active"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>Medical History</a>
+        <a href="../prescriptions/patient-prescriptions.html" class="sidebar-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31"></path><path d="M14 9.3V1.99"></path><path d="M8.5 2h7"></path><path d="M14 9.3a6.5 6.5 0 1 1-4 0"></path><path d="M5.52 16h12.96"></path></svg>Prescriptions</a>
+        <div class="sidebar-section-label">COMMUNICATION</div>
+        <a href="../notifications/patient-notifications.html" class="sidebar-link justify-content-between">
+          <div class="d-flex align-items-center gap-3">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+            Notifications
+          </div>
+          <span class="sidebar-badge">3</span>
+        </a>
+        <div class="sidebar-section-label">ACCOUNT</div>
+        <a href="../profile/patient-profile.html" class="sidebar-link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>My Profile</a>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="../../index.html" class="sidebar-link logout-link text-danger"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>Logout</a>
+      </div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <main class="main-content">
+      <header class="top-header">
+        <div class="header-left">
+          <button class="hamburger-btn" id="hamburger-btn" aria-label="Toggle sidebar">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          </button>
+          
+          <div class="header-search position-relative">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="patient-search-input" class="form-control border-0 shadow-none bg-transparent" placeholder="Search doctor, department, symptom...">
+            <div id="search-results-dropdown" class="dropdown-menu shadow-sm border-0 mt-2 p-0 rounded-4 w-100" style="position: absolute; top: 100%; left: 0; display: none;"></div>
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <div class="icon-btn-wrapper dropdown">
+            <button class="icon-btn" aria-label="Notifications" data-bs-toggle="dropdown" aria-expanded="false">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+              <span class="icon-badge">3</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end shadow-sm border-0 mt-2 p-0 rounded-4" style="width: 320px; overflow: hidden;">
+              <div class="p-3 border-bottom d-flex justify-content-between align-items-center" style="background: var(--bg-card);">
+                <h6 class="mb-0 fw-bold" style="color: var(--dark-text);">Notifications</h6>
+                <a href="javascript:void(0)" class="text-decoration-none fw-semibold mark-all-read-btn" style="color: var(--primary-brand); font-size: 0.8rem;">Mark all read</a>
+              </div>
+              <div class="list-group list-group-flush" style="max-height: 300px; overflow-y: auto;">
+                <a href="../appointments/patient-appointments.html" class="list-group-item list-group-item-action p-3 border-bottom-0" style="background: var(--bg-card);">
+                  <div class="d-flex gap-3">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 32px; height: 32px; background: var(--primary-light); color: var(--primary-brand);">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                    </div>
+                    <div>
+                      <p class="mb-1 fw-bold" style="color: var(--dark-text); font-size: 0.8rem; line-height: 1.3;">Appointment Confirmed</p>
+                      <p class="mb-0 text-muted" style="font-size: 0.7rem;">Your appointment with Dr. Arvind Kumar on 12 Jun 2026</p>
+                    </div>
+                  </div>
+                </a>
+              </div>
+              <div class="p-2 border-top text-center" style="background: var(--bg-card);">
+                <a href="../notifications/patient-notifications.html" class="text-decoration-none fw-semibold" style="color: var(--primary-brand); font-size: 0.85rem;">View All Notifications</a>
+              </div>
+            </div>
+          </div>
+          <a href="../profile/patient-profile.html" class="header-profile d-flex align-items-center text-decoration-none">
+            <div class="profile-info text-end text-dark">
+              <span class="profile-name">Patient</span>
+              <span class="profile-role">-</span>
+            </div>
+            <div class="profile-avatar">?</div>
+          </a>
+        </div>
+      </header>
+      
+      <div class="dashboard-body container-fluid p-4">
+        
+        <!-- Breadcrumb Ribbon -->
+        <nav class="breadcrumb-bar mb-3" aria-label="Breadcrumb">
+          <a href="../dashboard/patient-dashboard.html" class="breadcrumb-link">
+            Dashboard
+          </a>
+          <svg class="breadcrumb-sep" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          <span class="breadcrumb-current">Medical History</span>
+        </nav>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+          <div>
+            <h2 class="fw-bold mb-1" style="font-family: 'Outfit', sans-serif; color: var(--dark-text);">Medical History</h2>
+            <p class="text-muted mb-0" style="font-size: 0.9rem;">Your complete clinical history and records.</p>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary fw-semibold d-flex align-items-center gap-2" id="downloadHistoryBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Download All
+            </button>
+          </div>
+        </div>
+        
+        <!-- Filters -->
+        <div class="d-flex flex-wrap gap-3 mb-4">
+          <div class="position-relative" style="width: 250px;">
+            <svg class="position-absolute" style="left: 12px; top: 50%; transform: translateY(-50%); color: #6B7280;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="historySearchInput" class="form-control form-control-sm" style="padding-left: 36px; padding-top: 8px; padding-bottom: 8px; border-radius: 8px;" placeholder="Search diagnosis, doctor...">
+          </div>
+          <select class="form-select form-select-sm" id="historyTimeFilter" style="width: 150px; border-radius: 8px;">
+            <option value="all" selected>All Time</option>
+            <option value="6months">Last 6 Months</option>
+            <option value="2025">2025</option>
+            <option value="2024">2024</option>
+          </select>
+          <select class="form-select form-select-sm" id="historyDeptFilter" style="width: 150px; border-radius: 8px;">
+            <option value="All Departments" selected>All Departments</option>
+            <option value="Cardiology">Cardiology</option>
+            <option value="Orthopedics">Orthopedics</option>
+            <option value="Dermatology">Dermatology</option>
+            <option value="General Medicine">General Medicine</option>
+            <option value="Neurology">Neurology</option>
+            <option value="Pediatrics">Pediatrics</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <div class="col-lg-9 col-xl-8">
+            
+            <div id="historyTimeline"></div>
+            <div class="d-flex justify-content-between align-items-center mt-3" id="historyPagination">
+              <span class="small text-muted" id="historyPageInfo">Showing 0-0 of 0 records</span>
+              <div class="btn-group">
+                <button class="btn btn-sm btn-outline-secondary" id="historyPagePrev">Prev</button>
+                <button class="btn btn-sm btn-outline-secondary" id="historyPageNext">Next</button>
+              </div>
+            </div>
+
+          </div>
+          
+          <div class="col-lg-3 col-xl-4">
+            <div class="patient-card p-4 mb-4">
+              <h6 class="fw-bold text-dark mb-3">Quick Summary</h6>
+              <div class="mb-3 d-flex justify-content-between align-items-center">
+                <span class="text-muted" style="font-size: 0.85rem;">Blood Group</span>
+                <span class="fw-bold" id="summaryBloodGroup" style="color: #E11D48; background: #FFE4E6; padding: 2px 8px; border-radius: 4px;">-</span>
+              </div>
+              <div class="mb-3 d-flex justify-content-between align-items-center">
+                <span class="text-muted" style="font-size: 0.85rem;">Gender</span>
+                <span class="fw-semibold text-dark" id="summaryGender">-</span>
+              </div>
+              <div class="mb-3 d-flex justify-content-between align-items-center">
+                <span class="text-muted" style="font-size: 0.85rem;">DOB</span>
+                <span class="fw-semibold text-dark" id="summaryDob">-</span>
+              </div>
+              <div class="mb-3 d-flex justify-content-between align-items-center">
+                <span class="text-muted" style="font-size: 0.85rem;">Patient ID</span>
+                <span class="fw-semibold text-dark" id="summaryPatientId">-</span>
+              </div>
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="text-muted" style="font-size: 0.85rem;">Total Records</span>
+                <span class="fw-semibold text-dark" id="summaryRecordCount">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      
+      <footer class="dashboard-footer d-flex justify-content-center align-items-center gap-3 w-100 mt-4 text-muted" style="font-size: 0.85rem;">
+        <span>&copy; 2026 CityCare. All rights reserved.</span>
+        <span>Version 2.4.0</span>
+      </footer>
+    </main>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../shared/utils/storage.js"></script>
+  <script src="../../shared/utils/patient-portal.js"></script>
+  <script>
+    (function () {
+      var esc = window.StorageDB ? StorageDB.escapeHtml : function(s){return String(s||'').replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];});};
+      var _historyPage = 1;
+      var HISTORY_PER_PAGE = 3;
+
+      function getPatientId() {
+        return sessionStorage.getItem('currentPatientId') || '';
+      }
+
+      function formatDate(dateStr) {
+        if (!dateStr) return '--';
+        var d = new Date(dateStr + 'T12:00:00');
+        var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        return d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+      }
+
+      function formatVitals(vitals) {
+        if (!vitals || !vitals.length) return '';
+        var html = '<div class="row g-3 mb-4">';
+        for (var i = 0; i < vitals.length; i++) {
+          html += '<div class="col-sm-3 col-6"><div class="vital-box"><div class="vital-label">' + esc(vitals[i].label) + '</div><div class="vital-val">' + esc(vitals[i].val) + '</div></div></div>';
+        }
+        html += '</div>';
+        return html;
+      }
+
+      function getBadgeStyle(badge) {
+        var styles = {
+          'Follow Up': 'background:#E0E7FF;color:#4338CA;',
+          'Outpatient': 'background:#F3F4F6;color:#4B5563;',
+          'Routine': 'background:#ECFDF5;color:#059669;',
+          'Consultation': 'background:#FEF3C7;color:#D97706;'
+        };
+        return styles[badge] || 'background:#F3F4F6;color:#4B5563;';
+      }
+
+      function updateSummary(pid) {
+        if (!window.StorageDB) return;
+        var patient = window.StorageDB.getPatientById(pid);
+        if (!patient) return;
+        var bloodEl = document.getElementById('summaryBloodGroup');
+        var genderEl = document.getElementById('summaryGender');
+        var dobEl = document.getElementById('summaryDob');
+        var pidEl = document.getElementById('summaryPatientId');
+        if (bloodEl) bloodEl.textContent = patient.bloodGroup || '-';
+        if (genderEl) genderEl.textContent = patient.gender || '-';
+        if (dobEl) {
+          var dob = patient.dateOfBirth || '';
+          if (dob) {
+            var d = new Date(dob + 'T12:00:00');
+            dobEl.textContent = d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+          } else { dobEl.textContent = '-'; }
+        }
+        if (pidEl) pidEl.textContent = patient.id || '-';
+      }
+
+      function renderHistory() {
+        var container = document.getElementById('historyTimeline');
+        var pageInfo = document.getElementById('historyPageInfo');
+        var prevBtn = document.getElementById('historyPagePrev');
+        var nextBtn = document.getElementById('historyPageNext');
+        if (!container || !window.StorageDB) return;
+
+        var pid = getPatientId();
+        updateSummary(pid);
+        var records = window.StorageDB.getMedicalRecords(pid);
+        var recordCountEl = document.getElementById('summaryRecordCount');
+        if (recordCountEl) recordCountEl.textContent = records.length;
+        var searchQ = (document.getElementById('historySearchInput').value || '').toLowerCase().trim();
+        var deptFilter = document.getElementById('historyDeptFilter') ? document.getElementById('historyDeptFilter').value : 'All Departments';
+        var timeFilter = document.getElementById('historyTimeFilter') ? document.getElementById('historyTimeFilter').value : 'all';
+
+        var filtered = records.filter(function(r) {
+          if (searchQ) {
+            var searchable = (r.title || '') + ' ' + (r.doctorName || '') + ' ' + (r.clinicalNotes || '') + ' ' + (r.diagnosis || '');
+            if (!searchable.toLowerCase().includes(searchQ)) return false;
+          }
+          if (deptFilter !== 'All Departments' && r.department !== deptFilter) return false;
+          if (timeFilter !== 'all' && r.date) {
+            var d = new Date(r.date + 'T00:00:00');
+            var now = new Date();
+            if (timeFilter === '6months') {
+              var sixMonthsAgo = new Date(now); sixMonthsAgo.setMonth(now.getMonth() - 6);
+              if (d < sixMonthsAgo) return false;
+            } else if (timeFilter === '2025' && d.getFullYear() !== 2025) return false;
+            else if (timeFilter === '2024' && d.getFullYear() !== 2024) return false;
+          }
+          return true;
+        });
+
+        if (!filtered.length) {
+          container.innerHTML = '<div class="py-5 text-center text-muted" style="font-size:0.95rem;">No medical history records found.</div>';
+          if (pageInfo) pageInfo.textContent = 'Showing 0-0 of 0 records';
+          if (prevBtn) { prevBtn.disabled = true; nextBtn.disabled = true; }
+          return;
+        }
+
+        var totalPages = Math.ceil(filtered.length / HISTORY_PER_PAGE);
+        if (_historyPage > totalPages) _historyPage = totalPages;
+        var start = (_historyPage - 1) * HISTORY_PER_PAGE;
+        var end = Math.min(start + HISTORY_PER_PAGE, filtered.length);
+        var page = filtered.slice(start, end);
+
+        var html = '<div class="history-timeline">';
+        for (var i = 0; i < page.length; i++) {
+          var r = page[i];
+          var badgeHtml = r.badge ? '<div style="' + getBadgeStyle(r.badge) + 'padding:4px 10px;border-radius:4px;font-size:0.75rem;font-weight:600;">' + esc(r.badge) + '</div>' : '';
+          var vitalsHtml = formatVitals(r.vitals);
+          var buttonsHtml = '<div class="d-flex gap-3 pt-3 border-top">' +
+            '<a href="../prescriptions/patient-prescriptions.html" class="btn btn-sm btn-outline-success fw-semibold d-flex align-items-center gap-2" style="border-color:var(--primary-brand);color:var(--primary-brand);">' +
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31"></path><path d="M14 9.3V1.99"></path><path d="M8.5 2h7"></path><path d="M14 9.3a6.5 6.5 0 1 1-4 0"></path><path d="M5.52 16h12.96"></path></svg> View Prescription</a>' +
+            '</div>';
+
+          html += '<div class="history-item">' +
+            '<div class="history-dot"></div>' +
+            '<div class="history-card">' +
+              '<div class="history-header">' +
+                '<div>' +
+                  '<h5 class="fw-bold mb-1" style="color:var(--dark-text);">' + esc(r.title || 'Medical Visit') + '</h5>' +
+                  '<div class="d-flex align-items-center gap-2" style="font-size:0.85rem;color:var(--muted-text);">' +
+                    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg> ' + esc(formatDate(r.date)) +
+                    '<span style="color:#D1D5DB;">|</span>' +
+                    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg> ' + esc(r.doctorName || 'Doctor') +
+                    (r.department ? ' (' + esc(r.department) + ')' : '') +
+                  '</div>' +
+                '</div>' +
+                badgeHtml +
+              '</div>' +
+              '<div class="history-body">' +
+                (r.diagnosis ? '<div class="mb-3"><h6 class="fw-bold mb-1" style="font-size:0.9rem;color:var(--dark-text);">Diagnosis</h6><p class="text-muted mb-0" style="font-size:0.85rem;">' + esc(r.diagnosis) + '</p></div>' : '') +
+                (r.clinicalNotes ? '<div class="mb-4"><h6 class="fw-bold mb-2" style="font-size:0.9rem;color:var(--dark-text);">Clinical Notes</h6><p class="text-muted mb-0" style="font-size:0.85rem;line-height:1.5;">' + esc(r.clinicalNotes) + '</p></div>' : '') +
+                vitalsHtml +
+                buttonsHtml +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }
+        html += '</div>';
+        container.innerHTML = html;
+
+        if (pageInfo) pageInfo.textContent = 'Showing ' + (filtered.length ? start + 1 : 0) + '-' + end + ' of ' + filtered.length + ' records';
+        if (prevBtn) { prevBtn.disabled = _historyPage <= 1; nextBtn.disabled = end >= filtered.length; }
+      }
+
+      renderHistory();
+
+      document.getElementById('historySearchInput').addEventListener('input', function () {
+        _historyPage = 1;
+        renderHistory();
+      });
+
+      var deptFilter = document.getElementById('historyDeptFilter');
+      if (deptFilter) {
+        deptFilter.addEventListener('change', function () {
+          _historyPage = 1;
+          renderHistory();
+        });
+      }
+      var timeFilter = document.getElementById('historyTimeFilter');
+      if (timeFilter) {
+        timeFilter.addEventListener('change', function () {
+          _historyPage = 1;
+          renderHistory();
+        });
+      }
+
+      document.getElementById('historyPagePrev').addEventListener('click', function () { if (_historyPage > 1) { _historyPage--; renderHistory(); } });
+      document.getElementById('historyPageNext').addEventListener('click', function () { _historyPage++; renderHistory(); });
+
+      // Download handler
+      document.getElementById('downloadHistoryBtn').addEventListener('click', function() {
+        if (!window.StorageDB) return;
+        var pid = getPatientId();
+        var records = window.StorageDB.getMedicalRecords(pid);
+        var txt = 'CITYCARE HOSPITAL - MEDICAL HISTORY\n';
+        txt += 'Patient ID: ' + pid + '\n';
+        txt += 'Generated: ' + new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + '\n';
+        txt += '========================================\n\n';
+        for (var di = 0; di < records.length; di++) {
+          var r = records[di];
+          txt += 'Record: ' + (r.id || '') + '\n';
+          txt += 'Date: ' + formatDate(r.date) + '\n';
+          txt += 'Department: ' + (r.department || '') + '\n';
+          txt += 'Doctor: ' + (r.doctorName || '') + '\n';
+          txt += 'Diagnosis: ' + (r.diagnosis || '') + '\n';
+          txt += 'Notes: ' + (r.notes || '-') + '\n';
+          if (r.vitals && r.vitals.length) {
+            txt += 'Vitals:\n';
+            for (var vi = 0; vi < r.vitals.length; vi++) {
+              txt += '  - ' + r.vitals[vi].label + ': ' + r.vitals[vi].val + '\n';
+            }
+          }
+          txt += '----------------------------------------\n\n';
+        }
+        var blob = new Blob([txt], {type: 'text/plain'});
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'MedicalHistory_' + pid + '.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(a.href);
+      });
+    })();
+  </script>
+</body>
+</html>
+
+
